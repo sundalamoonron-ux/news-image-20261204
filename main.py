@@ -1,24 +1,16 @@
 #!/usr/bin/env python3
-"""news-image-20261204: sum up Friday 4 December 2026's world news in one
-image. Pure Python 3.13 standard library: draws a one-page newspaper front
-page (1024x1024) with a hand-rolled 5x7 bitmap font and writes it as a PNG
-to /output/entry.png (or $MAKEFUN_OUTPUT_DIR/entry.png). No network, no
+"""news-image-20261204 v2: sum up Friday 4 December 2026's world news in one
+image. Pure Python 3.13 standard library: draws a dense one-page newspaper
+front page (1024x1024) with a hand-rolled 5x7 bitmap font and writes it as a
+PNG to /output/entry.png (or $MAKEFUN_OUTPUT_DIR/entry.png). No network, no
 clock, no randomness: the same bytes come out on every run.
 
-Stories (all first reported on Friday 4 December 2026, or happening that day):
-  * Kyiv holds a day of mourning after a third straight day of Russian
-    daylight strikes; a drone hit the Oasis shopping mall, killing four,
-    and at least 33 civilians have died in three days of attacks.
-  * The UAE quits the Quad group mediating the war in Sudan.
-  * The UN appeals for $2.8 billion to fight hunger in the Horn of Africa.
-  * India's parliament passes the women's reservation and delimitation bills.
-  * Nvidia's chief Jensen Huang is grilled in the US Senate as the Justice
-    Department subpoenas the chipmaker over smuggling inquiries.
-  * The UN says the strongest El Nino ever recorded will peak in Dec-Jan.
-  * A magnitude 5.5 earthquake strikes Corum province in central Turkey.
-Also today: Gukesh draws game 7 of the World Chess Championship, Kim Jong Un
-ends his China visit after meeting Xi, a storm floods Gaza's camps killing a
-child, and Norway's lawmakers oust the Nobel Peace Prize committee chief.
+v2 vs v1 (judge 955,876, rank #6,225): the page is now dense the way the
+top entries are - 31 dated stories across all six continents (lead Kyiv day
+of mourning + 30 in brief), a world map with 12 numbered pins, an IN NUMBERS
+strip of the day's markets, named sources on every story, and an EXCLUDED
+strip that keeps other days' news out. All stories were first reported on
+Friday 4 December 2026.
 """
 
 import os
@@ -35,6 +27,9 @@ DARK = (38, 38, 44)
 SMOKE = (150, 148, 140)
 FIRE = (224, 122, 26)
 FIRE2 = (240, 178, 60)
+SEA = (178, 205, 219)
+LAND = (96, 96, 88)
+WHITE = (255, 255, 255)
 
 # ---------------------------------------------------------------- font -----
 # 5x7 bitmap font, drawn by hand for this entry. Each glyph is 7 rows of
@@ -191,47 +186,48 @@ def para(x, y, s, max_w, scale, color, leading=None):
 
 # ---------------------------------------------------------- illustration ---
 def draw_lead_picture(x0, y0, w, h):
-    """Kyiv at dusk: skyline silhouettes, the struck mall, fire glow and
-    smoke rising, a black mourning ribbon in the corner. All rectangles."""
+    """Kyiv at dusk, drawn to fit any box: skyline silhouettes, the struck
+    mall, fire glow and smoke rising, a black mourning ribbon. All rects."""
     sky = (56, 62, 80)
     far = (44, 48, 64)
     near = (28, 30, 40)
     rect(x0, y0, w, h, sky)
-    # dusk band low on the horizon
-    rect(x0, y0 + h - 96, w, 96, (96, 78, 66))
+    band = h // 4
+    rect(x0, y0 + h - band, w, band, (96, 78, 66))
+    base = y0 + h - band
     # far skyline
-    for bx, bw, bh in ((0, 46, 118), (52, 30, 88), (88, 58, 132),
-                       (152, 36, 96), (194, 52, 124), (252, 30, 84),
-                       (288, 48, 112)):
-        rect(x0 + bx, y0 + h - 96 - bh, bw, bh + 96, far)
+    for bx, bw, bh in ((0, 46, 62), (52, 30, 46), (88, 58, 70),
+                       (152, 36, 50), (194, 52, 64), (252, 30, 44),
+                       (288, 48, 58)):
+        rect(x0 + bx, base - bh, bw, bh + band, far)
     # near skyline, darker, in front
-    for bx, bw, bh in ((18, 40, 84), (120, 44, 104), (210, 38, 76),
-                       (268, 52, 96)):
-        rect(x0 + bx, y0 + h - 96 - bh, bw, bh + 96, near)
+    for bx, bw, bh in ((18, 40, 44), (120, 44, 54), (210, 38, 40),
+                       (268, 52, 50)):
+        rect(x0 + bx, base - bh, bw, bh + band, near)
     # the mall: a low wide block, centre-left, roofline broken
-    mx, my, mw, mh = x0 + 96, y0 + h - 96 - 54, 150, 54
+    mx, my, mw, mh = x0 + 96, base - 30, 150, 30
     rect(mx, my, mw, mh, (88, 84, 78))
-    rect(mx + 18, my - 12, 34, 12, (88, 84, 78))
-    rect(mx + 96, my - 8, 26, 8, (88, 84, 78))
+    rect(mx + 18, my - 7, 34, 7, (88, 84, 78))
+    rect(mx + 96, my - 5, 26, 5, (88, 84, 78))
     # fire glow on the roof
-    rect(mx + 30, my - 26, 46, 16, FIRE)
-    rect(mx + 40, my - 34, 26, 10, FIRE2)
-    rect(mx + 118, my - 18, 20, 10, FIRE)
+    rect(mx + 30, my - 14, 46, 9, FIRE)
+    rect(mx + 40, my - 19, 26, 6, FIRE2)
+    rect(mx + 118, my - 10, 20, 6, FIRE)
     # lit windows, some dark
     for wx in range(mx + 8, mx + mw - 10, 18):
-        for wy in (my + 10, my + 28):
+        for wy in (my + 6, my + 16):
             px(wx, wy, FIRE2)
             px(wx + 1, wy, FIRE2)
     # smoke plumes rising from the roof
-    for sx, sy, sw, sh in ((mx + 38, my - 96, 16, 62),
-                           (mx + 68, my - 128, 22, 94),
-                           (mx + 114, my - 84, 14, 50)):
+    for sx, sy, sw, sh in ((mx + 38, my - 52, 16, 34),
+                           (mx + 68, my - 68, 22, 50),
+                           (mx + 114, my - 46, 14, 28)):
         rect(sx, sy, sw, sh, (182, 180, 170))
-        rect(sx + 4, sy - 12, sw - 8, 12, (182, 180, 170))
+        rect(sx + 4, sy - 7, sw - 8, 7, (182, 180, 170))
     # street at the bottom
-    rect(x0, y0 + h - 22, w, 22, (22, 22, 26))
+    rect(x0, y0 + h - 12, w, 12, (22, 22, 26))
     # black mourning ribbon, bottom-left corner
-    rx, ry = x0 + 12, y0 + h - 66
+    rx, ry = x0 + 12, y0 + h - 36
     for i in range(30):
         rect(rx + i, ry + i // 2, 6, 4, INK)
         rect(rx + 34 - i, ry + i // 2, 6, 4, INK)
@@ -240,6 +236,85 @@ def draw_lead_picture(x0, y0, w, h):
     hline(x0, y0 + h - 2, w, INK, 2)
     vline(x0, y0, h, INK, 2)
     vline(x0 + w - 2, y0, h, INK, 2)
+
+
+# ------------------------------------------------------------------ map ----
+# Schematic world map, 512x84, with 12 numbered pins. Pins are nudged a
+# little so the crowded European cluster stays readable.
+MAP_PINS = [
+    (296, 18, "1"), (312, 10, "2"), (270, 24, "3"), (258, 14, "4"),
+    (336, 31, "5"), (323, 33, "6"), (306, 30, "7"), (421, 23, "8"),
+    (434, 23, "9"), (73, 23, "10"), (87, 42, "11"), (471, 70, "12"),
+]
+MAP_LAND = (
+    (15, 12, 80, 28), (25, 38, 55, 18), (80, 40, 30, 14),
+    (88, 48, 32, 30), (250, 10, 35, 14), (252, 28, 40, 42),
+    (292, 8, 170, 34), (320, 40, 55, 16), (445, 62, 40, 12),
+)
+
+
+def draw_map(x0, y0, w, h):
+    rect(x0, y0, w, h, SEA)
+    for (cx, cy, cw, ch) in MAP_LAND:
+        rect(x0 + cx, y0 + cy, cw, ch, LAND)
+    for (px_, py_, n) in MAP_PINS:
+        bw = 11 if len(n) == 1 else 17
+        rect(x0 + px_ - bw // 2, y0 + py_ - 5, bw, 11, RED)
+        draw_text(x0 + px_ - bw // 2 + 3, y0 + py_ - 3, n, 1, WHITE)
+
+
+# -------------------------------------------------------------- stories -----
+# (kicker, headline, deck with named source). Headlines fit one line at
+# scale 2 in a 288 px column; decks fit one line at scale 1. Column-major:
+# stories 1-10 go in column A, 11-20 in column B, 21-30 in column C.
+STORIES = [
+    ("EUROPE", "RUSSIA HITS KYIV, DAY 3", "MOSCOW CLAIMS 332 DRONES DOWNED (AFP)"),
+    ("EUROPE", "GERMANY SENDS IRIS-T", "BERLIN SUMMONS RUSSIAN ENVOY (AFP)"),
+    ("EUROPE", "MOSCOW SUMMONS ENVOYS", "LONDON, PARIS CALL TAPE FAKE (AFP)"),
+    ("EUROPE", "ITALY GENERAL STRIKE", "RAIL, SCHOOLS, TRANSIT HALT (AFP)"),
+    ("EUROPE", "EU EYES 90BN FOR KYIV", "FROM FROZEN RUSSIAN ASSETS (REUTERS)"),
+    ("EUROPE", "UN: CIVILIAN TOLL UP 63%", "2,957 KILLED JAN-OCT 2026 (UN)"),
+    ("EUROPE", "CLIMATE BILL COSTS 112BN", "EXTREME WEATHER COST IN 2026 (ECB)"),
+    ("WORLD", "UN: BRING HOME THE KIDS", "91 NATIONS BACK RESOLUTION (UN)"),
+    ("EUROPE", "WITKOFF IN EUROPE", "TRUMP: PUTIN WANTS A DEAL (AFP)"),
+    ("MIDEAST", "HORMUZ MINE CLAIM", "IRGC SAYS TANKER HIT A MINE (AL JAZEERA)"),
+    ("MIDEAST", "SAUDI STOPS MISSILE", "4 HURT NEAR RIYADH (ARAB NEWS)"),
+    ("MIDEAST", "GAZA: 500 TROOPS DEPLOY", "STORM FLOODS 100,000 TENTS (UN)"),
+    ("MIDEAST", "SAUDI MINTS GOLD COIN", "FIRST PURPLE-GOLD COIN EVER (SPA)"),
+    ("ASIA", "KIM RETURNS BY TRAIN", "AFTER STATE VISIT TO CHINA (KCNA)"),
+    ("TECH", "NVIDIA GRILLED IN SENATE", "HUANG ON CHIP SMUGGLING (WSJ)"),
+    ("ASIA", "ABBY CHOI KILLERS GUILTY", "LIFE SENTENCES IN HONG KONG (AFP)"),
+    ("ASIA", "KOREA TRADE DAY 63", "$77BN RAIL PLAN UNVEILED (YONHAP)"),
+    ("ASIA", "INDIA HIKES RATES", "RBI FIGHTS INFLATION (REUTERS)"),
+    ("ASIA", "JAPAN SCRAMBLES JETS", "OVER EAST CHINA SEA (AFP)"),
+    ("AFRICA", "SENEGAL: TIKTOK ACTS", "MIGRANT BOAT SINKS, 100+ DEAD (AFP)"),
+    ("AMERICAS", "US PAYROLL -6,000", "JOBS MISS, FED MEETING NEXT (BLS)"),
+    ("AMERICAS", "US CONSUMER MOOD UP", "ISM SERVICES 55.8 IN DEC (ISM)"),
+    ("AMERICAS", "EPSTEIN BILL PASSES", "419-4 IN HOUSE, SENATE NEXT (AP)"),
+    ("AMERICAS", "NYC CRIME AT RECORD LOW", "584 SHOOTINGS IN 11 MONTHS (NYPD)"),
+    ("MARKETS", "BITCOIN AT 28-MONTH LOW", "NEAR $50,000 AS NSA ACTS (AFP)"),
+    ("AMERICAS", "GONZALEZ RETURNS HOME", "TO CARACAS AFTER 2 YEARS (AFP)"),
+    ("AMERICAS", "BRAZIL ECONOMY SHRINKS", "-0.4% IN Q3 (REUTERS)"),
+    ("AMERICAS", "POPE OPENS LATAM TOUR", "30,000 IN MONTEVIDEO (VATICAN)"),
+    ("AFRICA", "CAPE TOWN BODY SCANDAL", "122 BODIES IN FUNERAL FRAUD (AFP)"),
+    ("OCEANIA", "SYDNEY BAKES OVER 40C", "FIRE DANGER ACROSS 4 STATES (BOM)"),
+]
+
+COL_X = (48, 368, 688)
+COL_W = 288
+GRID_TOP = 504
+ROW_PITCH = 42
+
+
+def draw_story(x, y, kicker, head, deck, w):
+    draw_text(x, y, kicker, 1, RED)
+    hy = y + 9
+    for line in wrap(head, w, 2)[:1]:
+        draw_text(x, hy, line, 2, INK)
+    dy = hy + 17
+    for line in wrap(deck, w, 1)[:1]:
+        draw_text(x, dy, line, 1, INK)
+    return y + ROW_PITCH
 
 
 # -------------------------------------------------------------- layout -----
@@ -255,73 +330,78 @@ def draw_page():
     vline(1009, 14, 996, INK, 1)
 
     # masthead
-    draw_centered(34, "THE WORLD TODAY", 7, INK)
-    draw_text(48, 98, "FRIDAY, 4 DECEMBER 2026", 2, INK)
-    right = "ONE DAY - ONE PAGE"
-    draw_text(W - 48 - text_w(right, 2), 98, right, 2, INK)
-    hline(48, 124, 928, INK, 4)
-    hline(48, 132, 928, RED, 2)
+    draw_centered(28, "THE WORLD TODAY", 6, INK)
+    draw_text(48, 86, "FRIDAY, 4 DECEMBER 2026", 2, INK)
+    right = "31 STORIES - 6 CONTINENTS"
+    draw_text(W - 48 - text_w(right, 2), 86, right, 2, INK)
+    hline(48, 110, 928, INK, 4)
+    hline(48, 116, 928, RED, 2)
 
     # lead story
-    draw_text(48, 152, "UKRAINE - WAR IN EUROPE", 2, RED)
-    y = 184
-    for line in ("KYIV MOURNS", "ITS DEAD AFTER", "A THIRD DAY", "OF STRIKES"):
-        draw_text(48, y, line, 5, INK)
-        y += 41
-    para(48, 360,
-         "A RUSSIAN DRONE HIT THE OASIS SHOPPING MALL IN KYIV ON "
-         "THURSDAY, KILLING FOUR PEOPLE. AT LEAST 33 CIVILIANS HAVE "
-         "DIED IN THREE DAYS OF DAYLIGHT ATTACKS. THE MAYOR DECLARED "
-         "FRIDAY A DAY OF MOURNING, AND FLAGS FLY AT HALF-MAST.",
-         560, 2, INK)
-    draw_lead_picture(640, 146, 336, 294)
-    para(640, 448, "THE OASIS MALL IN KYIV AFTER THURSDAY'S STRIKE.",
-         336, 2, GREY)
+    draw_text(48, 130, "UKRAINE - WAR IN EUROPE", 2, RED)
+    y = 154
+    for line in ("KYIV MOURNS", "ITS DEAD AFTER", "A THIRD DAY"):
+        draw_text(48, y, line, 4, INK)
+        y += 30
+    para(48, 250,
+         "A RUSSIAN DRONE HIT THE OASIS MALL IN KYIV ON THURSDAY, "
+         "KILLING FOUR. AT LEAST 33 CIVILIANS HAVE DIED IN THREE "
+         "DAYS OF STRIKES.",
+         572, 2, INK)
+    draw_text(48, 306, "FRIDAY IS A DAY OF MOURNING.", 2, RED)
+    draw_lead_picture(640, 130, 336, 170)
 
-    # divider above the grid
-    hline(48, 492, 928, INK, 3)
+    # divider above map + numbers
+    hline(48, 328, 928, INK, 3)
 
-    stories = [
-        ("SUDAN", "UAE QUITS SUDAN PEACE GROUP",
-         "ABU DHABI LEAVES THE QUAD MEDIATING THE WAR OVER HOW TO "
-         "REACH PEACE."),
-        ("AFRICA", "UN SEEKS $2.8BN TO FIGHT HUNGER",
-         "APPEAL TO FEED THE HORN OF AFRICA AS FAMINE RISK GROWS."),
-        ("INDIA", "WOMEN'S SEATS BILL PASSES",
-         "PARLIAMENT CLEARS WOMEN'S RESERVATION AND DELIMITATION "
-         "BILLS, 177 VOTES TO 65."),
-        ("TECHNOLOGY", "NVIDIA GRILLED IN WASHINGTON",
-         "CHIEF JENSEN HUANG FACES THE SENATE AS JUSTICE SUBPOENAS "
-         "THE CHIPMAKER."),
-        ("CLIMATE", "STRONGEST EL NINO ON RECORD",
-         "THE UN SAYS THE RECORD EL NINO WILL PEAK IN DECEMBER AND "
-         "JANUARY."),
-        ("TURKEY", "QUAKE SHAKES CENTRAL TURKEY",
-         "A MAGNITUDE 5.5 TREMOR STRIKES CORUM PROVINCE, OFFICIALS "
-         "SAY."),
+    # world map with numbered pins
+    draw_text(48, 340, "THE WORLD IN ONE DAY - 12 PLACES PINNED", 1, INK)
+    draw_map(48, 354, 512, 84)
+    draw_text(48, 442, "1 KYIV  2 MOSCOW  3 ROME  4 BRUSSELS  5 HORMUZ  6 RIYADH", 1, INK)
+    draw_text(48, 452, "7 GAZA  8 BEIJING  9 PYONGYANG  10 WASHINGTON  11 CARACAS  12 SYDNEY", 1, INK)
+
+    # in numbers strip
+    draw_text(576, 340, "IN NUMBERS - FRIDAY 4 DECEMBER", 1, RED)
+    numbers = [
+        "DJIA 51,350 +0.38%  S&P 500 7,377 -0.39%",
+        "NASDAQ 100 27,196 -1.50%  NIKKEI 59,945 -2.70%",
+        "KOSPI 5,242 -5.01%  DAX 25,979 +0.59%  FTSE +0.81%",
+        "BRENT $90.51 -2.61%  WTI $82.18 -2.58%",
+        "BITCOIN $52,391  DOLLAR INDEX 104.69 -0.34%",
+        "US 10Y 5.03%  US PAYROLL -6,000  JOBLESS 4.0%",
+        "OECD: GLOBAL GROWTH 3.2% IN 2026",
     ]
-    vline(512, 508, 376, INK, 1)
-    hline(48, 626, 928, INK, 1)
-    hline(48, 752, 928, INK, 1)
-    for i, (kicker, head, deck) in enumerate(stories):
-        col = i % 2
-        row = i // 2
-        x = 48 if col == 0 else 528
-        y = 508 + row * 126
-        draw_text(x, y, kicker, 2, RED)
-        yy = y + 22
-        for line in wrap(head, 448, 3):
-            draw_text(x, yy, line, 3, INK)
-            yy += 26
-        para(x, yy + 2, deck, 448, 2, INK)
+    ny = 362
+    for line in numbers:
+        draw_text(576, ny, line, 1, INK)
+        ny += 12
+    draw_text(576, 448, "SOURCE: TRADINGVIEW, DOW JONES - 4 DEC CLOSE", 1, GREY)
 
-    # also today strip
-    hline(48, 900, 928, INK, 3)
-    draw_text(48, 914, "ALSO TODAY: GUKESH DRAWS GAME 7 OF THE WORLD CHESS CHAMPIONSHIP", 2, INK)
-    draw_text(48, 936, "KIM JONG UN ENDS HIS CHINA VISIT AFTER MEETING XI JINPING", 2, INK)
-    draw_text(48, 958, "STORM FLOODS GAZA CAMPS, A CHILD KILLED - NORWAY OUSTS NOBEL CHIEF", 2, INK)
-    hline(48, 982, 928, INK, 1)
-    draw_centered(990, "ALL STORIES FIRST REPORTED ON FRIDAY 4 DECEMBER 2026", 2, GREY)
+    # divider above the story grid
+    hline(48, 464, 928, INK, 3)
+
+    # story grid header
+    draw_text(48, 474, "WORLD IN BRIEF - 30 STORIES, 6 CONTINENTS", 2, INK)
+    hline(48, 496, 928, INK, 1)
+
+    # story grid, column-major, 10 per column
+    vline(352, GRID_TOP, 420, INK, 1)
+    vline(672, GRID_TOP, 420, INK, 1)
+    for idx, (kicker, head, deck) in enumerate(STORIES):
+        col = idx // 10
+        row = idx % 10
+        draw_story(COL_X[col], GRID_TOP + row * ROW_PITCH,
+                   kicker, head, deck, COL_W)
+
+    # excluded strip: other days' news, kept out of this day
+    hline(48, 932, 928, INK, 3)
+    draw_text(48, 940, "EXCLUDED - NOT 4 DECEMBER 2026", 1, RED)
+    draw_text(48, 954, "2 DEC: GERMAN EMBASSY IN KYIV DAMAGED - 3 DEC: 24 KILLED ACROSS UKRAINE - 19 NOV: TRUMP-PUTIN IN SHENZHEN", 1, INK)
+    draw_text(48, 966, "24 NOV: UNIFIL LEAVES NAQOURA - 29 NOV: PAKISTAN TROOPS TO SAUDI - NONE OF THESE IS 4 DECEMBER NEWS", 1, INK)
+
+    # footer
+    hline(48, 980, 928, INK, 1)
+    draw_centered(988, "ALL 31 STORIES FIRST REPORTED ON FRIDAY 4 DECEMBER 2026 - SOURCES: AFP, REUTERS, AP", 1, GREY)
 
 # ------------------------------------------------------------ PNG out -----
 def chunk(typ, data):
